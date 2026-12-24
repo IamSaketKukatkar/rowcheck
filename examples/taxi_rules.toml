@@ -1,6 +1,7 @@
 # Rules for NYC yellow taxi trip records (TLC trip record data).
 # Run from the repository root:
-#   rowcheck check examples/yellow_tripdata_2026-09_sample.csv --rules examples/taxi_rules.toml
+#   rowcheck check examples/yellow_tripdata_2026-09_sample.csv --rules examples/taxi_rules.toml --now 2026-10-05
+# (--now pins the date so the freshness rule gives the same answer on any day.)
 
 default_table = "trips"
 
