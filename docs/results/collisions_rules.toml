@@ -1,0 +1,69 @@
+# Rules used for the NYC Motor Vehicle Collisions findings in FINDINGS.md.
+#   rowcheck check collisions.csv --rules docs/results/collisions_rules.toml
+
+default_table = "collisions"
+
+[[rules]]
+name = "collision_id is unique"
+type = "unique"
+column = "collision_id"
+
+[[rules]]
+name = "longitude is a real longitude"
+type = "range"
+column = "longitude"
+min = -180
+max = 180
+
+[[rules]]
+name = "location is not (0, 0)"
+type = "sql"
+sql = "SELECT rowid AS _row, latitude, longitude FROM collisions WHERE latitude = 0 AND longitude = 0"
+
+[[rules]]
+name = "injured total equals pedestrians + cyclists + motorists"
+type = "sql"
+sql = """
+SELECT rowid AS _row, number_of_persons_injured, number_of_pedestrians_injured,
+       number_of_cyclist_injured, number_of_motorist_injured
+FROM collisions
+WHERE number_of_persons_injured <> number_of_pedestrians_injured
+                                 + number_of_cyclist_injured
+                                 + number_of_motorist_injured
+"""
+
+[[rules]]
+name = "a row with a borough also has a zip code"
+type = "conditional"
+when = { column = "borough", op = "is not null" }
+then = { column = "zip_code", op = "is not null" }
+
+[[rules]]
+name = "injured count present"
+type = "not_null"
+column = "number_of_persons_injured"
+
+[[rules]]
+name = "borough is one of the five"
+type = "accepted_values"
+column = "borough"
+values = ["BRONX", "BROOKLYN", "MANHATTAN", "QUEENS", "STATEN ISLAND"]
+
+[[rules]]
+name = "crash_time is HH:MM"
+type = "regex"
+column = "crash_time"
+pattern = "^[0-2][0-9]:[0-5][0-9]$"
+
+[[rules]]
+name = "one spelling per vehicle type"
+type = "sql"
+sql = """
+SELECT LOWER(TRIM(vehicle_type_code1)) AS vehicle_type,
+       COUNT(DISTINCT vehicle_type_code1) AS spellings,
+       COUNT(*) AS rows_affected
+FROM collisions
+WHERE vehicle_type_code1 IS NOT NULL
+GROUP BY 1
+HAVING COUNT(DISTINCT vehicle_type_code1) > 1
+"""
