@@ -27,6 +27,7 @@ from rowcheck.reader import (
     resolve_sqlite_table,
     sqlite_uri,
 )
+from rowcheck.sqltext import insert_row, integers_to_text, select, view_of
 
 MAX_COLUMNS = 2000
 INT_RE = re.compile(r"-?(?:0|[1-9]\d{0,17})")
@@ -235,8 +236,7 @@ class Workspace:
                 )
             column_sql = ", ".join(quote_ident(c) for c in columns)
             conn.execute(f"CREATE TABLE {quote_ident(name)} ({column_sql})")
-            placeholders = ", ".join("?" * len(columns))
-            insert = f"INSERT INTO {quote_ident(name)} VALUES ({placeholders})"  # nosec B608
+            insert = insert_row(quote_ident(name), len(columns))
             convert = make_converter(self.null_values)
             for chunk in reader.chunks():
                 conn.executemany(insert, [[convert(cell) for cell in row] for row in chunk])
@@ -266,21 +266,17 @@ class Workspace:
             f"MAX(typeof({c}) = 'text' AND {c} GLOB '0[0-9]*' AND {c} NOT GLOB '*[^0-9]*')"
             for c in map(quote_ident, columns)
         )
-        flags = conn.execute(f"SELECT {padded} FROM {t}").fetchone()  # nosec B608
+        flags = conn.execute(select(padded, t)).fetchone()
         for column, flag in zip(columns, flags, strict=True):
             if flag:
-                c = quote_ident(column)
-                conn.execute(
-                    f"UPDATE {t} SET {c} = CAST({c} AS TEXT) "  # nosec B608
-                    f"WHERE typeof({c}) = 'integer'"
-                )
+                conn.execute(integers_to_text(t, quote_ident(column)))
 
     def _add_sqlite(self, name: str, path: str, table: str | None) -> TableInfo:
         try:
             probe = sqlite3.connect(sqlite_uri(path), uri=True)
             try:
                 actual = resolve_sqlite_table(probe, path, table)
-                cursor = probe.execute(f"SELECT * FROM {quote_ident(actual)} LIMIT 0")
+                cursor = probe.execute(select("*", quote_ident(actual), tail="LIMIT 0"))
                 columns = [d[0] for d in cursor.description]
             finally:
                 probe.close()
@@ -309,10 +305,7 @@ class Workspace:
         conn = sqlite3.connect(sqlite_uri(self._db_path), uri=True)
         for alias, path, actual, name in self._attached:
             conn.execute(f"ATTACH DATABASE ? AS {alias}", (sqlite_uri(path),))
-            conn.execute(
-                f"CREATE TEMP VIEW {quote_ident(name)} AS "  # nosec B608
-                f"SELECT * FROM {alias}.{quote_ident(actual)}"
-            )
+            conn.execute(view_of(quote_ident(name), f"{alias}.{quote_ident(actual)}"))
         conn.create_function("regexp", 2, _regexp, deterministic=True)
         conn.set_authorizer(_authorizer)
         conn.set_progress_handler(self._tick, 20_000)

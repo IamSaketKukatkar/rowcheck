@@ -10,6 +10,7 @@ from datetime import datetime
 from rowcheck.errors import ConfigError
 from rowcheck.reader import quote_ident
 from rowcheck.rules import Rule, compile_rule
+from rowcheck.sqltext import count_of, first_rows, select
 from rowcheck.store import QueryTimeout, Workspace
 
 
@@ -58,10 +59,7 @@ def run_rules(
 
 def _table_total(workspace: Workspace, table: str, totals: dict[str, int], timeout: float) -> int:
     if table not in totals:
-        _names, rows = workspace.query(
-            f"SELECT COUNT(*) FROM {quote_ident(table)}",  # nosec B608
-            timeout=timeout,
-        )
+        _names, rows = workspace.query(select("COUNT(*)", quote_ident(table)), timeout=timeout)
         totals[table] = rows[0][0]
     return totals[table]
 
@@ -90,15 +88,11 @@ def _run_one(
         result.total = _table_total(workspace, rule.table, totals, timeout)
         # The rule's query is wrapped, never edited: COUNT(*) over it gives the
         # number of failing rows, LIMIT over it gives a few examples.
-        _names, rows = workspace.query(
-            f"SELECT COUNT(*) FROM (\n{compiled.sql}\n)",  # nosec B608
-            compiled.params,
-            timeout=timeout,
-        )
+        _names, rows = workspace.query(count_of(compiled.sql), compiled.params, timeout=timeout)
         result.failing = rows[0][0]
         if result.failing and sample > 0:
             names, rows = workspace.query(
-                f"SELECT * FROM (\n{compiled.sql}\n) LIMIT ?",  # nosec B608
+                first_rows(compiled.sql),
                 [*compiled.params, sample],
                 timeout=timeout,
                 max_rows=sample,
@@ -156,7 +150,7 @@ def export_failures(
     """All failing rows of one rule, up to ``limit``."""
     compiled = compile_rule(rule, workspace.tables, now)
     return workspace.query(
-        f"SELECT * FROM (\n{compiled.sql}\n) LIMIT ?",  # nosec B608
+        first_rows(compiled.sql),
         [*compiled.params, limit],
         timeout=timeout,
         max_rows=limit,

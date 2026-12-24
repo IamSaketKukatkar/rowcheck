@@ -242,7 +242,7 @@ def profile_text(data: dict) -> str:
 
 def profile_markdown(data: dict) -> str:
     lines = [
-        f"# Profile of `{md_cell(data['source']['path'], 200)}`",
+        f"# Profile of {md_cell(data['source']['path'], 200)}",
         "",
         md_cell(_source_line(data), 400),
         "",
@@ -591,8 +591,8 @@ def _diff_rows(diff: dict) -> list[list[str]]:
                 col["verdict"],
                 cell_text(col["name"], 60),
                 col["type_new"],
-                f"{fmt_pct(col['null_rate_old'])} -> {fmt_pct(col['null_rate_new'])}",
-                f"{col['distinct_old']:,} -> {col['distinct_new']:,}",
+                f"{fmt_pct(col['null_rate_old'])} → {fmt_pct(col['null_rate_new'])}",
+                f"{col['distinct_old']:,} → {col['distinct_new']:,}",
                 psi_text,
                 test_text,
                 "; ".join(col["reasons"]),
@@ -608,8 +608,8 @@ def diff_markdown(diff: dict) -> str:
     lines = [
         "# rowcheck diff",
         "",
-        f"- old: `{md_cell(diff['old']['path'], 200)}`",
-        f"- new: `{md_cell(diff['new']['path'], 200)}`",
+        f"- old: {md_cell(diff['old']['path'], 200)}",
+        f"- new: {md_cell(diff['new']['path'], 200)}",
         f"- {_rows_line(diff)}",
         "",
         "## Schema",

@@ -171,6 +171,10 @@ def write_output(path: str, text: str) -> None:
             # newline="" keeps the text exactly as built (CSV exports use CRLF).
             with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
                 f.write(text)
+            # mkstemp creates the file as 0600; give it the usual permissions.
+            umask = os.umask(0)
+            os.umask(umask)
+            os.chmod(tmp, 0o666 & ~umask)
             os.replace(tmp, path)
         except BaseException:
             with contextlib.suppress(OSError):

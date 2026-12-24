@@ -13,6 +13,7 @@ from bisect import bisect_left
 from rowcheck.profile import TableProfile
 from rowcheck.reader import quote_ident
 from rowcheck.sketches import DDSketch
+from rowcheck.sqltext import count_of, first_rows, select
 from rowcheck.stats import chi2_homogeneity, ks_pvalue, psi
 from rowcheck.store import Workspace
 
@@ -163,12 +164,14 @@ def diff_profiles(old: TableProfile, new: TableProfile) -> dict:
                 entry["verdict"] = _worse(entry["verdict"], "moderate")
                 if drift["new_value_count"]:
                     shown = ", ".join(repr(v) for v in drift["new_values"][:5])
-                    entry["reasons"].append(f"{drift['new_value_count']} new values: {shown}")
+                    count = drift["new_value_count"]
+                    noun = "value" if count == 1 else "values"
+                    entry["reasons"].append(f"{count} new {noun}: {shown}")
                 if drift["vanished_value_count"]:
                     shown = ", ".join(repr(v) for v in drift["vanished_values"][:5])
-                    entry["reasons"].append(
-                        f"{drift['vanished_value_count']} values no longer appear: {shown}"
-                    )
+                    count = drift["vanished_value_count"]
+                    verb = "value no longer appears" if count == 1 else "values no longer appear"
+                    entry["reasons"].append(f"{count} {verb}: {shown}")
         columns.append(entry)
     worst = "stable"
     for entry in columns:
@@ -211,50 +214,44 @@ def key_diff(workspace: Workspace, key: list[str], sample: int = 5, timeout: flo
         return workspace.query(sql, timeout=timeout)[1][0][0] or 0
 
     def rows(sql: str) -> list[list]:
-        return [list(r) for r in workspace.query(sql, timeout=timeout, max_rows=sample)[1]]
+        found = workspace.query(first_rows(sql), [sample], timeout=timeout, max_rows=max(sample, 1))
+        return [list(r) for r in found[1]]
 
+    old_t, new_t = '"old" AS o', '"new" AS n'
+    joined = f"{old_t}\nJOIN {new_t} ON {on}"
     sql = {
-        "duplicate_keys_old": f'SELECT COUNT(*) FROM (SELECT 1 FROM "old" GROUP BY {k} '
-        "HAVING COUNT(*) > 1)",
-        "duplicate_keys_new": f'SELECT COUNT(*) FROM (SELECT 1 FROM "new" GROUP BY {k} '
-        "HAVING COUNT(*) > 1)",
-        "added": f'SELECT {nk} FROM "new" AS n\n'
-        f'WHERE NOT EXISTS (SELECT 1 FROM "old" AS o WHERE {on})',
-        "removed": f'SELECT {ok} FROM "old" AS o\n'
-        f'WHERE NOT EXISTS (SELECT 1 FROM "new" AS n WHERE {on})',
+        # Keys that occur more than once: GROUP BY the key, keep groups of 2+.
+        "duplicate_keys_old": select("1", '"old"', tail=f"GROUP BY {k}\nHAVING COUNT(*) > 1"),
+        "duplicate_keys_new": select("1", '"new"', tail=f"GROUP BY {k}\nHAVING COUNT(*) > 1"),
+        # Anti-joins: rows on one side with no partner on the other.
+        "added": select(nk, new_t, f"NOT EXISTS ({select('1', old_t, on)})".replace("\n", " ")),
+        "removed": select(ok, old_t, f"NOT EXISTS ({select('1', new_t, on)})".replace("\n", " ")),
     }
     out: dict = {
         "key": key,
-        "duplicate_keys_old": scalar(sql["duplicate_keys_old"]),
-        "duplicate_keys_new": scalar(sql["duplicate_keys_new"]),
-        "added": scalar(f"SELECT COUNT(*) FROM (\n{sql['added']}\n)"),
-        "removed": scalar(f"SELECT COUNT(*) FROM (\n{sql['removed']}\n)"),
-        "added_sample": rows(f"{sql['added']} LIMIT {int(sample)}"),
-        "removed_sample": rows(f"{sql['removed']} LIMIT {int(sample)}"),
+        "duplicate_keys_old": scalar(count_of(sql["duplicate_keys_old"])),
+        "duplicate_keys_new": scalar(count_of(sql["duplicate_keys_new"])),
+        "added": scalar(count_of(sql["added"])),
+        "removed": scalar(count_of(sql["removed"])),
+        "added_sample": rows(sql["added"]),
+        "removed_sample": rows(sql["removed"]),
         "changed": 0,
         "changed_by_column": {},
         "changed_sample": [],
         "compared_columns": shared,
     }
     if shared:
+        # IS NOT is the NULL-safe "differs": NULL IS NOT 5 is true, NULL IS NOT NULL is false.
         differs = [f"o.{quote_ident(c)} IS NOT n.{quote_ident(c)}" for c in shared]
+        any_differs = " OR ".join(differs)
+        sql["changed"] = select(nk, joined, any_differs)
         sums = ", ".join(f"SUM({d})" for d in differs)
-        sql["changed"] = (
-            f'SELECT {nk} FROM "old" AS o\nJOIN "new" AS n ON {on}\nWHERE {" OR ".join(differs)}'
-        )
-        per_column = workspace.query(
-            f'SELECT COUNT(*), {sums} FROM "old" AS o JOIN "new" AS n ON {on}',  # nosec B608
-            timeout=timeout,
-        )[1][0]
+        per_column = workspace.query(select(f"COUNT(*), {sums}", joined), timeout=timeout)[1][0]
         out["matched"] = per_column[0]
         out["changed_by_column"] = {c: n for c, n in zip(shared, per_column[1:], strict=True) if n}
-        out["changed"] = scalar(f"SELECT COUNT(*) FROM (\n{sql['changed']}\n)")
+        out["changed"] = scalar(count_of(sql["changed"]))
         pairs = ", ".join(f"o.{quote_ident(c)}, n.{quote_ident(c)}" for c in shared)
-        sample_rows = rows(
-            f'SELECT {nk}, {pairs} FROM "old" AS o JOIN "new" AS n ON {on} '  # nosec B608
-            f"WHERE {' OR '.join(differs)} LIMIT {int(sample)}"
-        )
-        for row in sample_rows:
+        for row in rows(select(f"{nk}, {pairs}", joined, any_differs)):
             key_values, rest = row[: len(key)], row[len(key) :]
             changes = {
                 c: [rest[2 * i], rest[2 * i + 1]]

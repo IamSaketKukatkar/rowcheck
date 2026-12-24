@@ -21,6 +21,7 @@ from datetime import UTC, datetime
 
 from rowcheck.errors import ConfigError
 from rowcheck.reader import quote_ident
+from rowcheck.sqltext import select, subquery
 from rowcheck.store import INT_RE, REAL_RE, TableInfo
 
 RULE_TYPES = (
@@ -458,36 +459,28 @@ def compile_rule(rule: Rule, tables: dict[str, TableInfo], now: datetime | None 
     if rule.type == "not_null":
         _columns_exist(table, [p["column"]])
         c = quote_ident(p["column"])
-        sql = f"SELECT {star}\nFROM {t}\nWHERE {c} IS NULL OR TRIM({c}) = ''"
+        sql = select(star, t, f"{c} IS NULL OR TRIM({c}) = ''")
 
     elif rule.type == "unique":
         _columns_exist(table, p["columns"])
         cols = ", ".join(quote_ident(c) for c in p["columns"])
         some_key = " OR ".join(f"{quote_ident(c)} IS NOT NULL" for c in p["columns"])
-        sql = (
-            "SELECT *\nFROM (\n"
-            f'  SELECT {star}, COUNT(*) OVER (PARTITION BY {cols}) AS "_copies"\n'
-            f"  FROM {t}\n  WHERE {some_key}\n)\n"
-            'WHERE "_copies" > 1'
-        )
+        inner = select(f'{star}, COUNT(*) OVER (PARTITION BY {cols}) AS "_copies"', t, some_key)
+        sql = select("*", subquery(inner), '"_copies" > 1')
 
     elif rule.type == "duplicate_rows":
         columns = p.get("columns") or table.columns
         _columns_exist(table, columns)
         cols = ", ".join(quote_ident(c) for c in columns)
-        sql = (
-            "SELECT *\nFROM (\n"
-            f'  SELECT {star}, ROW_NUMBER() OVER (PARTITION BY {cols}) AS "_copy"\n'
-            f"  FROM {t}\n)\n"
-            'WHERE "_copy" > 1'
-        )
+        inner = select(f'{star}, ROW_NUMBER() OVER (PARTITION BY {cols}) AS "_copy"', t)
+        sql = select("*", subquery(inner), '"_copy" > 1')
 
     elif rule.type == "accepted_values":
         _columns_exist(table, [p["column"]])
         c = quote_ident(p["column"])
         marks = ", ".join("?" * len(p["values"]))
         params.extend(coerce_value(v) for v in p["values"])
-        sql = f"SELECT {star}\nFROM {t}\nWHERE {c} IS NOT NULL AND {c} NOT IN ({marks})"
+        sql = select(star, t, f"{c} IS NOT NULL AND {c} NOT IN ({marks})")
 
     elif rule.type == "range":
         _columns_exist(table, [p["column"]])
@@ -500,13 +493,13 @@ def compile_rule(rule: Rule, tables: dict[str, TableInfo], now: datetime | None 
         if p.get("max") is not None:
             tests.append(f"{c} > ?")
             params.append(p["max"])
-        sql = f"SELECT {star}\nFROM {t}\nWHERE {c} IS NOT NULL\n  AND ({' OR '.join(tests)})"
+        sql = select(star, t, f"{c} IS NOT NULL\n  AND ({' OR '.join(tests)})")
 
     elif rule.type == "regex":
         _columns_exist(table, [p["column"]])
         c = quote_ident(p["column"])
         params.append(p["pattern"])
-        sql = f"SELECT {star}\nFROM {t}\nWHERE {c} IS NOT NULL AND NOT ({c} REGEXP ?)"
+        sql = select(star, t, f"{c} IS NOT NULL AND NOT ({c} REGEXP ?)")
 
     elif rule.type == "type":
         _columns_exist(table, [p["column"]])
@@ -524,7 +517,7 @@ def compile_rule(rule: Rule, tables: dict[str, TableInfo], now: datetime | None 
             "boolean": f"lower({c}) NOT IN ('true', 'false', 'yes', 'no', 't', 'f', 'y', 'n', "
             "'0', '1')",
         }[p["is"]]
-        sql = f"SELECT {star}\nFROM {t}\nWHERE {c} IS NOT NULL\n  AND ({test})"
+        sql = select(star, t, f"{c} IS NOT NULL\n  AND ({test})")
 
     elif rule.type == "row_count":
         tests = []
@@ -534,7 +527,7 @@ def compile_rule(rule: Rule, tables: dict[str, TableInfo], now: datetime | None 
         if p.get("max") is not None:
             tests.append("COUNT(*) > ?")
             params.append(p["max"])
-        sql = f'SELECT COUNT(*) AS "row_count"\nFROM {t}\nHAVING {" OR ".join(tests)}'
+        sql = select('COUNT(*) AS "row_count"', t, tail=f"HAVING {' OR '.join(tests)}")
         return Compiled(sql, params, row_level=False)
 
     elif rule.type == "freshness":
@@ -542,10 +535,11 @@ def compile_rule(rule: Rule, tables: dict[str, TableInfo], now: datetime | None 
         c = quote_ident(p["column"])
         moment = (now or datetime.now(UTC)).strftime("%Y-%m-%d %H:%M:%S")
         params.extend([moment, moment, p["max_age_days"]])
-        sql = (
-            f'SELECT MAX({c}) AS "latest", ? AS "checked_at"\nFROM {t}\n'
-            f"HAVING julianday(MAX({c})) IS NULL\n"
-            f"    OR julianday(?) - julianday(MAX({c})) > ?"
+        sql = select(
+            f'MAX({c}) AS "latest", ? AS "checked_at"',
+            t,
+            tail=f"HAVING julianday(MAX({c})) IS NULL\n"
+            f"    OR julianday(?) - julianday(MAX({c})) > ?",
         )
         return Compiled(sql, params, row_level=False)
 
@@ -561,17 +555,18 @@ def compile_rule(rule: Rule, tables: dict[str, TableInfo], now: datetime | None 
         join = " AND ".join(f"c.{quote_ident(a)} = p.{quote_ident(b)}" for a, b in pairs)
         has_key = " AND ".join(f"c.{quote_ident(a)} IS NOT NULL" for a, _ in pairs)
         child_star = 'c.rowid AS "_row", c.*' if table.has_rowid else "c.*"
-        sql = (
-            f"SELECT {child_star}\nFROM {t} AS c\n"
-            f"LEFT JOIN {quote_ident(parent.name)} AS p\n  ON {join}\n"
-            f"WHERE {has_key}\n  AND p.{quote_ident(pairs[0][1])} IS NULL"
+        # An anti-join: keep the child rows for which the LEFT JOIN found no parent.
+        sql = select(
+            child_star,
+            f"{t} AS c\nLEFT JOIN {quote_ident(parent.name)} AS p\n  ON {join}",
+            f"{has_key}\n  AND p.{quote_ident(pairs[0][1])} IS NULL",
         )
 
     elif rule.type == "conditional":
         _columns_exist(table, [x["column"] for x in p["when"] + p["then"]])
         when = " AND ".join(_predicate_sql(x, params) for x in p["when"])
         then = " AND ".join(_predicate_sql(x, params) for x in p["then"])
-        sql = f"SELECT {star}\nFROM {t}\nWHERE ({when})\n  AND ({then}) IS NOT TRUE"
+        sql = select(star, t, f"({when})\n  AND ({then}) IS NOT TRUE")
 
     else:  # sql
         return Compiled(p["sql"], [], row_level=True)

@@ -173,5 +173,5 @@ def test_profile_of_sqlite_table(make_db):
 def test_constant_column_note_and_inf_nan(make_csv):
     p = profile_path(make_csv("c.csv", "k,x\nA,1\nA,1e999\nA,2\n"))
     assert any("the same" in n for n in col(p, "k")["notes"])
-    assert col(p, "x")["patterns"]["infinite_or_nan"] == 1
+    assert col(p, "x")["patterns"]["number_too_large"] == 1
     assert col(p, "x")["numeric"]["max"] == 2

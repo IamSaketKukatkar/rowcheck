@@ -285,7 +285,7 @@ class ColumnProfile:
                 "max": self.len_max,
                 "mean": round(self.len_sum / present, 2),
             }
-        if self.num_count:
+        if self.num_count and out["type"].removeprefix("mostly ") in ("integer", "float"):
             out["numeric"] = self._numeric_summary()
         if self.text_min is not None:
             out["date_range"] = {"min": self.text_min, "max": self.text_max}
@@ -304,7 +304,7 @@ class ColumnProfile:
         if self.replacement_chars:
             patterns["undecodable_characters"] = self.replacement_chars
         if self.non_finite:
-            patterns["infinite_or_nan"] = self.non_finite
+            patterns["number_too_large"] = self.non_finite
         if case_variants:
             patterns["mixed_case_duplicates"] = case_variants[:5]
             patterns["mixed_case_duplicate_groups"] = len(case_variants)
@@ -417,7 +417,10 @@ class ColumnProfile:
                 "in the file's encoding"
             )
         if self.non_finite:
-            notes.append(f"{self.non_finite:,} values are inf or nan")
+            notes.append(
+                f"{self.non_finite:,} values read as numbers too large to store "
+                "(text such as 1e999 or an ID like 12e3456)"
+            )
         if present and out["distinct"]["count"] == 1 and out["rows"] > 1:
             notes.append("every non-missing value is the same")
         return notes

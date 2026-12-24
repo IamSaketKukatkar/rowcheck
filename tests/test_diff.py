@@ -95,3 +95,23 @@ def test_key_diff_composite_key_and_duplicates(make_csv):
         k = key_diff(ws, ["a", "b"])
     assert k["duplicate_keys_old"] == 1 and k["duplicate_keys_new"] == 0
     assert k["added"] == 1 and k["removed"] == 0
+
+
+def test_new_and_vanished_values_use_singular_and_plural(tmp_path):
+    old = tmp_path / "old.csv"
+    new = tmp_path / "new.csv"
+    old.write_text("kind\n" + "a\n" * 40 + "b\n" * 40 + "c\n" * 20, encoding="utf-8")
+    new.write_text("kind\n" + "a\n" * 40 + "d\n" * 30 + "e\n" * 30, encoding="utf-8")
+    from rowcheck.diff import diff_profiles
+    from rowcheck.profile import profile_path
+
+    result = diff_profiles(profile_path(str(old)), profile_path(str(new)))
+    reasons = " | ".join(result["columns"][0]["reasons"])
+    assert "2 new values:" in reasons
+    assert "2 values no longer appear:" in reasons
+
+    new.write_text("kind\n" + "a\n" * 40 + "b\n" * 30 + "z\n" * 30, encoding="utf-8")
+    result = diff_profiles(profile_path(str(old)), profile_path(str(new)))
+    reasons = " | ".join(result["columns"][0]["reasons"])
+    assert "1 new value:" in reasons
+    assert "1 value no longer appears:" in reasons

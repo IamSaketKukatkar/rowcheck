@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from rowcheck.errors import ConfigError, InputError
+from rowcheck.sqltext import select
 
 SNIFF_BYTES = 262_144
 MAX_FIELD_CHARS = 1_048_576
@@ -111,7 +112,7 @@ class Reader:
             yield chunk
 
     def _sqlite_chunks(self, size: int) -> Iterator[list[list]]:
-        cursor = self._conn.execute(f"SELECT * FROM {quote_ident(self.info.table)}")
+        cursor = self._conn.execute(select("*", quote_ident(self.info.table)))
         while True:
             rows = cursor.fetchmany(size)
             if not rows:
@@ -303,7 +304,7 @@ def _open_sqlite(path: str, size: int, table: str | None) -> Reader:
     try:
         conn = sqlite3.connect(sqlite_uri(path), uri=True)
         name = resolve_sqlite_table(conn, path, table)
-        cursor = conn.execute(f"SELECT * FROM {quote_ident(name)} LIMIT 0")
+        cursor = conn.execute(select("*", quote_ident(name), tail="LIMIT 0"))
     except sqlite3.Error as exc:
         raise InputError(f"{path}: cannot open SQLite database ({exc})") from None
     columns = [d[0] for d in cursor.description]
