@@ -1,0 +1,333 @@
+# Starter rules suggested by rowcheck 0.1.0 from a profile of:
+#   examples/yellow_tripdata_2026-09_sample.csv  (2,000 rows, 21 columns)
+#
+# These rules describe what THIS snapshot looked like. They are guesses, not facts
+# about your data. Read each one, delete what is wrong, tighten what is loose.
+
+default_table = "trips"
+
+# confidence: low. This snapshot has 2,000 rows; the bounds are simply half and double.
+[[rules]]
+type = "row_count"
+min = 1000
+max = 4000
+
+# confidence: high. 0 of 2,000 rows were missing.
+[[rules]]
+type = "not_null"
+column = "VendorID"
+
+# confidence: high. All 2,000 non-missing values were integer.
+[[rules]]
+type = "type"
+column = "VendorID"
+is = "integer"
+
+# confidence: medium. Only 4 different values in 2,000 rows. A value that is valid but rare may simply be missing from this snapshot.
+[[rules]]
+type = "accepted_values"
+column = "VendorID"
+values = [1, 2, 6, 7]
+
+# confidence: high. 0 of 2,000 rows were missing.
+[[rules]]
+type = "not_null"
+column = "tpep_pickup_datetime"
+
+# confidence: high. All 2,000 values were different (counted exactly).
+[[rules]]
+type = "unique"
+column = "tpep_pickup_datetime"
+
+# confidence: high. All 2,000 non-missing values were datetime.
+[[rules]]
+type = "type"
+column = "tpep_pickup_datetime"
+is = "datetime"
+
+# confidence: high. 0 of 2,000 rows were missing.
+[[rules]]
+type = "not_null"
+column = "tpep_dropoff_datetime"
+
+# confidence: high. All 2,000 non-missing values were datetime.
+[[rules]]
+type = "type"
+column = "tpep_dropoff_datetime"
+is = "datetime"
+
+# confidence: high. All 1,386 non-missing values were integer.
+[[rules]]
+type = "type"
+column = "passenger_count"
+is = "integer"
+
+# confidence: medium. Only 7 different values in 1,386 rows. A value that is valid but rare may simply be missing from this snapshot.
+[[rules]]
+type = "accepted_values"
+column = "passenger_count"
+values = [0, 1, 2, 3, 4, 5, 6]
+
+# confidence: high. 0 of 2,000 rows were missing.
+[[rules]]
+type = "not_null"
+column = "trip_distance"
+
+# confidence: high. All 2,000 non-missing values were float.
+[[rules]]
+type = "type"
+column = "trip_distance"
+is = "number"
+
+# confidence: low. Smallest value seen was 0 and largest 54029.2. Replace these with the limits that make sense for the real thing.
+[[rules]]
+type = "range"
+column = "trip_distance"
+min = 0
+max = 54029.2
+
+# confidence: high. All 1,386 non-missing values were integer.
+[[rules]]
+type = "type"
+column = "RatecodeID"
+is = "integer"
+
+# confidence: medium. Only 6 different values in 1,386 rows. A value that is valid but rare may simply be missing from this snapshot.
+[[rules]]
+type = "accepted_values"
+column = "RatecodeID"
+values = [1, 2, 3, 4, 5, 99]
+
+# confidence: medium. Only 2 different values in 1,386 rows. A value that is valid but rare may simply be missing from this snapshot.
+[[rules]]
+type = "accepted_values"
+column = "store_and_fwd_flag"
+values = ["N", "Y"]
+
+# confidence: high. 0 of 2,000 rows were missing.
+[[rules]]
+type = "not_null"
+column = "PULocationID"
+
+# confidence: high. All 2,000 non-missing values were integer.
+[[rules]]
+type = "type"
+column = "PULocationID"
+is = "integer"
+
+# confidence: low. Smallest value seen was 4 and largest 264. Replace these with the limits that make sense for the real thing.
+[[rules]]
+type = "range"
+column = "PULocationID"
+min = 4
+max = 264
+
+# confidence: high. 0 of 2,000 rows were missing.
+[[rules]]
+type = "not_null"
+column = "DOLocationID"
+
+# confidence: high. All 2,000 non-missing values were integer.
+[[rules]]
+type = "type"
+column = "DOLocationID"
+is = "integer"
+
+# confidence: low. Smallest value seen was 1 and largest 265. Replace these with the limits that make sense for the real thing.
+[[rules]]
+type = "range"
+column = "DOLocationID"
+min = 1
+max = 265
+
+# confidence: high. 0 of 2,000 rows were missing.
+[[rules]]
+type = "not_null"
+column = "payment_type"
+
+# confidence: high. All 2,000 non-missing values were integer.
+[[rules]]
+type = "type"
+column = "payment_type"
+is = "integer"
+
+# confidence: medium. Only 5 different values in 2,000 rows. A value that is valid but rare may simply be missing from this snapshot.
+[[rules]]
+type = "accepted_values"
+column = "payment_type"
+values = [0, 1, 2, 3, 4]
+
+# confidence: high. 0 of 2,000 rows were missing.
+[[rules]]
+type = "not_null"
+column = "fare_amount"
+
+# confidence: high. All 2,000 non-missing values were float.
+[[rules]]
+type = "type"
+column = "fare_amount"
+is = "number"
+
+# confidence: low. Smallest value seen was -101.7 and largest 231.2. Replace these with the limits that make sense for the real thing.
+[[rules]]
+type = "range"
+column = "fare_amount"
+min = -101.7
+max = 231.2
+
+# confidence: high. 0 of 2,000 rows were missing.
+[[rules]]
+type = "not_null"
+column = "extra"
+
+# confidence: high. All 2,000 non-missing values were float.
+[[rules]]
+type = "type"
+column = "extra"
+is = "number"
+
+# confidence: low. Smallest value seen was -2.5 and largest 12.75. Replace these with the limits that make sense for the real thing.
+[[rules]]
+type = "range"
+column = "extra"
+min = -2.5
+max = 12.75
+
+# confidence: high. 0 of 2,000 rows were missing.
+[[rules]]
+type = "not_null"
+column = "mta_tax"
+
+# confidence: high. All 2,000 non-missing values were float.
+[[rules]]
+type = "type"
+column = "mta_tax"
+is = "number"
+
+# confidence: low. Smallest value seen was -0.5 and largest 0.5. Replace these with the limits that make sense for the real thing.
+[[rules]]
+type = "range"
+column = "mta_tax"
+min = -0.5
+max = 0.5
+
+# confidence: high. 0 of 2,000 rows were missing.
+[[rules]]
+type = "not_null"
+column = "tip_amount"
+
+# confidence: high. All 2,000 non-missing values were float.
+[[rules]]
+type = "type"
+column = "tip_amount"
+is = "number"
+
+# confidence: low. Smallest value seen was 0 and largest 34.25. Replace these with the limits that make sense for the real thing.
+[[rules]]
+type = "range"
+column = "tip_amount"
+min = 0
+max = 34.25
+
+# confidence: high. 0 of 2,000 rows were missing.
+[[rules]]
+type = "not_null"
+column = "tolls_amount"
+
+# confidence: high. All 2,000 non-missing values were float.
+[[rules]]
+type = "type"
+column = "tolls_amount"
+is = "number"
+
+# confidence: low. Smallest value seen was -7.46 and largest 23.79. Replace these with the limits that make sense for the real thing.
+[[rules]]
+type = "range"
+column = "tolls_amount"
+min = -7.46
+max = 23.79
+
+# confidence: high. 0 of 2,000 rows were missing.
+[[rules]]
+type = "not_null"
+column = "improvement_surcharge"
+
+# confidence: high. All 2,000 non-missing values were float.
+[[rules]]
+type = "type"
+column = "improvement_surcharge"
+is = "number"
+
+# confidence: low. Smallest value seen was -1 and largest 1. Replace these with the limits that make sense for the real thing.
+[[rules]]
+type = "range"
+column = "improvement_surcharge"
+min = -1
+max = 1
+
+# confidence: high. 0 of 2,000 rows were missing.
+[[rules]]
+type = "not_null"
+column = "total_amount"
+
+# confidence: high. All 2,000 non-missing values were float.
+[[rules]]
+type = "type"
+column = "total_amount"
+is = "number"
+
+# confidence: low. Smallest value seen was -118.41 and largest 253.24. Replace these with the limits that make sense for the real thing.
+[[rules]]
+type = "range"
+column = "total_amount"
+min = -118.41
+max = 253.24
+
+# confidence: high. All 1,386 non-missing values were float.
+[[rules]]
+type = "type"
+column = "congestion_surcharge"
+is = "number"
+
+# confidence: low. Smallest value seen was -2.5 and largest 2.5. Replace these with the limits that make sense for the real thing.
+[[rules]]
+type = "range"
+column = "congestion_surcharge"
+min = -2.5
+max = 2.5
+
+# confidence: high. All 1,386 non-missing values were integer.
+[[rules]]
+type = "type"
+column = "Airport_fee"
+is = "integer"
+
+# confidence: medium. Only 4 different values in 1,386 rows. A value that is valid but rare may simply be missing from this snapshot.
+[[rules]]
+type = "accepted_values"
+column = "Airport_fee"
+values = [-2, 0, 2, 7]
+
+# confidence: high. 0 of 2,000 rows were missing.
+[[rules]]
+type = "not_null"
+column = "cbd_congestion_fee"
+
+# confidence: high. All 2,000 non-missing values were float.
+[[rules]]
+type = "type"
+column = "cbd_congestion_fee"
+is = "number"
+
+# confidence: low. Smallest value seen was -0.75 and largest 0.75. Replace these with the limits that make sense for the real thing.
+[[rules]]
+type = "range"
+column = "cbd_congestion_fee"
+min = -0.75
+max = 0.75
+
+# confidence: medium. Only 4 different values in 614 rows. A value that is valid but rare may simply be missing from this snapshot.
+[[rules]]
+type = "accepted_values"
+column = "request_source"
+values = ["A", "EH0004", "HV0003", "HV0005"]

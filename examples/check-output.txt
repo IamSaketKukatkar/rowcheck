@@ -1,0 +1,48 @@
+PASS   has rows  [row_count]  ok
+PASS   pickup time present  [not_null]  0 of 2,000 rows fail
+PASS   pickup time is a real date and time  [type]  0 of 2,000 rows fail
+PASS   pickup is in the file's month  [range]  0 of 2,000 rows fail
+PASS   data is fresh  [freshness]  ok
+PASS   vendor is a known code  [accepted_values]  0 of 2,000 rows fail
+PASS   payment type is a known code  [accepted_values]  0 of 2,000 rows fail
+PASS   store-and-forward flag is Y or N  [regex]  0 of 2,000 rows fail
+FAIL   trip distance is plausible  [range]  1 of 2,000 rows fail (0.0500%)
+      _row | trip_distance
+      1853 | 54029.2
+WARN   fare is not negative  [range]  7 of 2,000 rows fail (0.3500%)
+      _row | fare_amount
+      60 | -70
+      491 | -85
+      806 | -26.1
+      836 | -9.3
+      877 | -52.7
+PASS   passenger count is 0 to 9  [range]  0 of 2,000 rows fail
+WARN   passenger count present  [not_null]  614 of 2,000 rows fail (30.7000%)
+      _row | passenger_count
+      1387 | NULL
+      1388 | NULL
+      1389 | NULL
+      1390 | NULL
+      1391 | NULL
+WARN   rate code is a known code  [accepted_values]  45 of 2,000 rows fail (2.2500%)
+      _row | RatecodeID
+      43 | 99
+      130 | 99
+      134 | 99
+      209 | 99
+      210 | 99
+PASS   pickup zone exists  [foreign_key]  0 of 2,000 rows fail
+PASS   dropoff zone exists  [foreign_key]  0 of 2,000 rows fail
+PASS   same cab, same pickup second, once  [unique]  0 of 2,000 rows fail
+PASS   no repeated rows  [duplicate_rows]  0 of 2,000 rows fail
+PASS   card payments have a tip of zero or more  [conditional]  0 of 2,000 rows fail
+PASS   dropoff is not before pickup  [sql]  0 of 2,000 rows fail
+WARN   trips with a fare but no distance  [sql]  63 failing rows
+      _row | trip_distance | fare_amount | total_amount
+      114 | 0 | 40 | 52.2
+      181 | 0 | 18.95 | 23.94
+      278 | 0 | 11.4 | 19.38
+      327 | 0 | 41.51 | 60.05
+      364 | 0 | 38.7 | 53.41
+
+FAILED: 20 rules, 15 passed, 1 failed, 4 warnings, 0 could not run

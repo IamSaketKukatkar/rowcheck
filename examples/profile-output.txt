@@ -1,0 +1,65 @@
+examples/yellow_tripdata_2026-09_sample.csv
+  2,000 rows, 21 columns, 222.9 KB, utf-8, comma-separated, line ends LF
+
+[1] VendorID  integer  missing 0%  blank 0%  distinct 4 (exact)
+    min 1  p01 1  p25 2  p50 2  p75 2  p99 7  max 7  mean 1.88  stddev 0.6823
+    top: '2' x1,613, '1' x362, '7' x22, '6' x3
+[2] tpep_pickup_datetime  datetime  missing 0%  blank 0%  distinct 2,000 (exact)
+    from 2026-09-01 00:06:31.000000 to 2026-09-30 23:29:46.000000
+[3] tpep_dropoff_datetime  datetime  missing 0%  blank 0%  distinct 1,997 (exact)
+    from 2026-09-01 00:25:27.000000 to 2026-10-01 00:11:46.000000
+    top: '2026-09-05 23:16:05.000000' x2, '2026-09-17 10:41:51.000000' x2, '2026-09-19 13:14:23.000000' x2, '2026-09-01 00:25:27.000000' x1, '2026-09-01 01:14:16.000000' x1
+[4] passenger_count  integer  missing 30.70%  blank 0%  distinct 7 (exact)
+    min 0  p01 1  p25 1  p50 1  p75 1  p99 4  max 6  mean 1.229  stddev 0.6291
+    top: '1' x1,157, '2' x168, '3' x28, '4' x22, '0' x4
+[5] trip_distance  float  missing 0%  blank 0%  distinct 759 (exact)
+    min 0  p01 0  p25 1.01  p50 1.97  p75 4.24  p99 20.12  max 5.403e+04  mean 30.69  stddev 1,208
+    top: '0' x69, '0.9' x24, '0.7' x23, '1' x20, '0.6' x18
+[6] RatecodeID  integer  missing 30.70%  blank 0%  distinct 6 (exact)
+    min 1  p01 1  p25 1  p50 1  p75 1  p99 99  max 99  mean 4.276  stddev 17.36
+    top: '1' x1,268, '2' x47, '99' x45, '5' x14, '3' x8
+[7] store_and_fwd_flag  boolean  missing 30.70%  blank 0%  distinct 2 (exact)
+    length 1 to 1 characters (mean 1.0)
+    top: 'N' x1,383, 'Y' x3
+[8] PULocationID  integer  missing 0%  blank 0%  distinct 129 (exact)
+    min 4  p01 13  p25 113  p50 158  p75 231  p99 263  max 264  mean 158.4  stddev 66.54
+    top: '161' x84, '132' x82, '79' x74, '138' x73, '236' x71
+[9] DOLocationID  integer  missing 0%  blank 0%  distinct 159 (exact)
+    min 1  p01 10  p25 113  p50 162  p75 234  p99 263  max 265  mean 162.7  stddev 70.32
+    top: '237' x87, '236' x86, '142' x65, '161' x62, '230' x56
+[10] payment_type  integer  missing 0%  blank 0%  distinct 5 (exact)
+    min 0  p01 0  p25 0  p50 1  p75 1  p99 2  max 4  mean 0.804  stddev 0.6485
+    top: '1' x1,194, '0' x614, '2' x173, '4' x11, '3' x8
+[11] fare_amount  float  missing 0%  blank 0%  distinct 653 (exact)
+    min -101.7  p01 4.32  p25 10.7  p50 17.7  p75 29.19  p99 86.3  max 231.2  mean 23.16  stddev 19.68
+    top: '9.3' x72, '11.4' x63, '7.9' x63, '10' x57, '10.7' x52
+[12] extra  float  missing 0%  blank 0%  distinct 24 (exact)
+    min -2.5  p01 0  p25 0  p50 0  p75 2.5  p99 7.5  max 12.75  mean 1.204  stddev 1.878
+    top: '0' x1,150, '2.5' x268, '1' x254, '3.25' x129, '5' x52
+[13] mta_tax  float  missing 0%  blank 0%  distinct 3 (exact)
+    min -0.5  p01 0  p25 0.5  p50 0.5  p75 0.5  p99 0.5  max 0.5  mean 0.4905  stddev 0.07848
+    top: '0.5' x1,968, '0' x26, '-0.5' x6
+[14] tip_amount  float  missing 0%  blank 0%  distinct 432 (exact)
+    min 0  p01 0  p25 0  p50 2  p75 4.01  p99 17.45  max 34.25  mean 2.862  stddev 4.001
+    top: '0' x856, '1' x71, '2' x68, '3' x31, '5' x21
+[15] tolls_amount  float  missing 0%  blank 0%  distinct 11 (exact)
+    min -7.46  p01 0  p25 0  p50 0  p75 0  p99 7.46  max 23.79  mean 0.6698  stddev 2.338
+    top: '0' x1,827, '7.46' x151, '14.79' x6, '3.42' x5, '16.79' x3
+[16] improvement_surcharge  float  missing 0%  blank 0%  distinct 4 (exact)
+    min -1  p01 1  p25 1  p50 1  p75 1  p99 1  max 1  mean 0.9918  stddev 0.1222
+    top: '1' x1,990, '-1' x7, '0.3' x2, '0' x1
+[17] total_amount  float  missing 0%  blank 0%  distinct 1,205 (exact)
+    min -118.4  p01 8.75  p25 18.06  p50 24.94  p75 37.85  p99 111  max 253.2  mean 32.33  stddev 23.94
+    top: '14.75' x11, '13.5' x10, '16.86' x10, '18.06' x10, '18.54' x10
+[18] congestion_surcharge  float  missing 30.70%  blank 0%  distinct 4 (exact)
+    min -2.5  p01 0  p25 2.5  p50 2.5  p75 2.5  p99 2.5  max 2.5  mean 2.283  stddev 0.7403
+    top: '2.5' x1,271, '0' x107, '-2.5' x6, '0.75' x2
+[19] Airport_fee  integer  missing 30.70%  blank 0%  distinct 4 (exact)
+    min -2  p01 0  p25 0  p50 0  p75 0  p99 2  max 7  mean 0.215  stddev 0.6763
+    top: '0' x1,234, '2' x146, '-2' x4, '7' x2
+[20] cbd_congestion_fee  float  missing 0%  blank 0%  distinct 3 (exact)
+    min -0.75  p01 0  p25 0  p50 0.75  p75 0.75  p99 0.75  max 0.75  mean 0.5603  stddev 0.3312
+    top: '0.75' x1,500, '0' x494, '-0.75' x6
+[21] request_source  string  missing 69.30%  blank 0%  distinct 4 (exact)
+    length 1 to 6 characters (mean 5.61)
+    top: 'HV0003' x381, 'HV0005' x180, 'A' x48, 'EH0004' x5

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+  <testsuite name="rowcheck" tests="20" failures="1" errors="0" skipped="0" time="0.029">
+    <testcase classname="rowcheck.trips" name="has rows" time="0.001" />
+    <testcase classname="rowcheck.trips" name="pickup time present" time="0.000" />
+    <testcase classname="rowcheck.trips" name="pickup time is a real date and time" time="0.001" />
+    <testcase classname="rowcheck.trips" name="pickup is in the file's month" time="0.000" />
+    <testcase classname="rowcheck.trips" name="data is fresh" time="0.000" />
+    <testcase classname="rowcheck.trips" name="vendor is a known code" time="0.000" />
+    <testcase classname="rowcheck.trips" name="payment type is a known code" time="0.000" />
+    <testcase classname="rowcheck.trips" name="store-and-forward flag is Y or N" time="0.001" />
+    <testcase classname="rowcheck.trips" name="trip distance is plausible" time="0.001">
+      <failure message="1 of 2,000 rows fail (0.0500%)" type="range">SELECT rowid AS "_row", *
+FROM "trips"
+WHERE "trip_distance" IS NOT NULL
+  AND (typeof("trip_distance") NOT IN ('integer', 'real') OR "trip_distance" &lt; ? OR "trip_distance" &gt; ?)
+parameters: [0, 200]
+_row | trip_distance
+1853 | 54029.2</failure>
+    </testcase>
+    <testcase classname="rowcheck.trips" name="fare is not negative" time="0.001">
+      <system-out>warning: 7 of 2,000 rows fail (0.3500%)
+SELECT rowid AS "_row", *
+FROM "trips"
+WHERE "fare_amount" IS NOT NULL
+  AND (typeof("fare_amount") NOT IN ('integer', 'real') OR "fare_amount" &lt; ?)
+parameters: [0]
+_row | fare_amount
+60 | -70
+491 | -85
+806 | -26.1
+836 | -9.3
+877 | -52.7</system-out>
+    </testcase>
+    <testcase classname="rowcheck.trips" name="passenger count is 0 to 9" time="0.000" />
+    <testcase classname="rowcheck.trips" name="passenger count present" time="0.001">
+      <system-out>warning: 614 of 2,000 rows fail (30.7000%)
+SELECT rowid AS "_row", *
+FROM "trips"
+WHERE "passenger_count" IS NULL OR TRIM("passenger_count") = ''
+parameters: []
+_row | passenger_count
+1387 | NULL
+1388 | NULL
+1389 | NULL
+1390 | NULL
+1391 | NULL</system-out>
+    </testcase>
+    <testcase classname="rowcheck.trips" name="rate code is a known code" time="0.001">
+      <system-out>warning: 45 of 2,000 rows fail (2.2500%)
+SELECT rowid AS "_row", *
+FROM "trips"
+WHERE "RatecodeID" IS NOT NULL AND "RatecodeID" NOT IN (?, ?, ?, ?, ?, ?)
+parameters: [1, 2, 3, 4, 5, 6]
+_row | RatecodeID
+43 | 99
+130 | 99
+134 | 99
+209 | 99
+210 | 99</system-out>
+    </testcase>
+    <testcase classname="rowcheck.trips" name="pickup zone exists" time="0.001" />
+    <testcase classname="rowcheck.trips" name="dropoff zone exists" time="0.001" />
+    <testcase classname="rowcheck.trips" name="same cab, same pickup second, once" time="0.008" />
+    <testcase classname="rowcheck.trips" name="no repeated rows" time="0.011" />
+    <testcase classname="rowcheck.trips" name="card payments have a tip of zero or more" time="0.000" />
+    <testcase classname="rowcheck.trips" name="dropoff is not before pickup" time="0.000" />
+    <testcase classname="rowcheck.trips" name="trips with a fare but no distance" time="0.000">
+      <system-out>warning: 63 failing rows
+SELECT rowid AS _row, trip_distance, fare_amount, total_amount
+FROM trips
+WHERE trip_distance = 0 AND fare_amount &gt; 10
+parameters: []
+_row | trip_distance | fare_amount | total_amount
+114 | 0 | 40 | 52.2
+181 | 0 | 18.95 | 23.94
+278 | 0 | 11.4 | 19.38
+327 | 0 | 41.51 | 60.05
+364 | 0 | 38.7 | 53.41</system-out>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -78,6 +78,20 @@ min = 0
 max = 9
 
 [[rules]]
+name = "passenger count present"
+type = "not_null"
+column = "passenger_count"
+severity = "warn"
+
+[[rules]]
+name = "rate code is a known code"
+description = "TLC data dictionary: 1 standard, 2 JFK, 3 Newark, 4 Nassau/Westchester, 5 negotiated, 6 group ride, 99 null/unknown."
+type = "accepted_values"
+column = "RatecodeID"
+values = [1, 2, 3, 4, 5, 6]
+severity = "warn"
+
+[[rules]]
 name = "pickup zone exists"
 type = "foreign_key"
 column = "PULocationID"
