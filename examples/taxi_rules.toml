@@ -1,0 +1,127 @@
+# Rules for NYC yellow taxi trip records (TLC trip record data).
+# Run from the repository root:
+#   rowcheck check examples/yellow_tripdata_2026-09_sample.csv --rules examples/taxi_rules.toml
+
+default_table = "trips"
+
+[tables.zones]
+path = "taxi_zone_lookup.csv"
+
+[[rules]]
+name = "has rows"
+type = "row_count"
+min = 1000
+
+[[rules]]
+name = "pickup time present"
+type = "not_null"
+column = "tpep_pickup_datetime"
+
+[[rules]]
+name = "pickup time is a real date and time"
+type = "type"
+column = "tpep_pickup_datetime"
+is = "datetime"
+
+[[rules]]
+name = "pickup is in the file's month"
+description = "The September 2026 file should only hold trips that started in September 2026."
+type = "range"
+column = "tpep_pickup_datetime"
+min = "2026-09-01 00:00:00"
+max = "2026-09-30 23:59:59.999999"
+
+[[rules]]
+name = "data is fresh"
+type = "freshness"
+column = "tpep_pickup_datetime"
+max_age = "7d"
+
+[[rules]]
+name = "vendor is a known code"
+description = "TLC data dictionary: 1 Creative Mobile, 2 Curb, 6 Myle, 7 Helix."
+type = "accepted_values"
+column = "VendorID"
+values = [1, 2, 6, 7]
+
+[[rules]]
+name = "payment type is a known code"
+type = "accepted_values"
+column = "payment_type"
+values = [0, 1, 2, 3, 4, 5, 6]
+
+[[rules]]
+name = "store-and-forward flag is Y or N"
+type = "regex"
+column = "store_and_fwd_flag"
+pattern = "^[YN]$"
+
+[[rules]]
+name = "trip distance is plausible"
+type = "range"
+column = "trip_distance"
+min = 0
+max = 200
+
+[[rules]]
+name = "fare is not negative"
+type = "range"
+column = "fare_amount"
+min = 0
+severity = "warn"
+
+[[rules]]
+name = "passenger count is 0 to 9"
+type = "range"
+column = "passenger_count"
+min = 0
+max = 9
+
+[[rules]]
+name = "pickup zone exists"
+type = "foreign_key"
+column = "PULocationID"
+ref_table = "zones"
+ref_column = "LocationID"
+
+[[rules]]
+name = "dropoff zone exists"
+type = "foreign_key"
+column = "DOLocationID"
+ref_table = "zones"
+ref_column = "LocationID"
+
+[[rules]]
+name = "same cab, same pickup second, once"
+type = "unique"
+columns = ["VendorID", "tpep_pickup_datetime", "tpep_dropoff_datetime", "PULocationID", "DOLocationID", "total_amount"]
+
+[[rules]]
+name = "no repeated rows"
+type = "duplicate_rows"
+
+[[rules]]
+name = "card payments have a tip of zero or more"
+type = "conditional"
+when = { column = "payment_type", op = "=", value = 1 }
+then = { column = "tip_amount", op = ">=", value = 0 }
+
+[[rules]]
+name = "dropoff is not before pickup"
+type = "sql"
+sql = """
+SELECT rowid AS _row, tpep_pickup_datetime, tpep_dropoff_datetime
+FROM trips
+WHERE tpep_dropoff_datetime < tpep_pickup_datetime
+"""
+
+[[rules]]
+name = "trips with a fare but no distance"
+description = "A fare above 10 dollars for a trip of zero miles."
+type = "sql"
+severity = "warn"
+sql = """
+SELECT rowid AS _row, trip_distance, fare_amount, total_amount
+FROM trips
+WHERE trip_distance = 0 AND fare_amount > 10
+"""
