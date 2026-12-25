@@ -558,9 +558,8 @@ Things this tool does not do, or does badly:
 * **Drift on small samples is noisy.** With 2,000 rows, a numeric column
   with few distinct values is compared as categories and "new value"
   messages appear that mean nothing (see `examples/diff-output.txt`).
-* **Tested on macOS only by me.** The CI file runs the tests on Linux, macOS
-  and Windows with Python 3.11 to 3.13, but CI has not run yet because the
-  repository has not been pushed. Peak-memory measurement in
+* **Tested on macOS only by me.** CI runs the tests on Linux and Windows
+  with Python 3.11 to 3.13. Peak-memory measurement in
   `scripts/bench.py` is POSIX only.
 * **The planted-error test is my own filter against my own rules**, so its
   low false-alarm rate is partly by construction.
